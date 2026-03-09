@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Targets</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0a0a0f;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: #e8e0d0;
+    }
+    header {
+      border-bottom: 1px solid #2a2a3a;
+      padding: 32px 40px 24px;
+      background: linear-gradient(180deg, #0f0f1a 0%, #0a0a0f 100%);
+    }
+    .header-inner { max-width: 640px; margin: 0 auto; }
+    .date-label { font-size: 11px; letter-spacing: 4px; color: #6060a0; text-transform: uppercase; margin-bottom: 6px; }
+    h1 { font-size: 36px; font-weight: 400; color: #f0e8d8; letter-spacing: -1px; }
+    .quote { margin-top: 6px; font-size: 14px; color: #8080a8; font-style: italic; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 40px; }
+
+    #notif-banner {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 1px solid #3a3a5a;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #notif-banner.hidden { display: none; }
+    .notif-title { font-size: 13px; font-weight: 600; color: #c0b8f0; }
+    .notif-sub { font-size: 12px; color: #7070a0; margin-top: 2px; }
+    #allow-btn {
+      background: #5050d0; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 16px; font-size: 12px; cursor: pointer; white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .progress-section { margin-bottom: 32px; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: #7070a0; letter-spacing: 1px; }
+    #progress-count { color: #9090c0; }
+    .progress-bar-bg { height: 4px; background: #1a1a2a; border-radius: 4px; overflow: hidden; }
+    #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #5050d0, #8080f0); border-radius: 4px; transition: width 0.5s ease; }
+
+    .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    #new-target {
+      flex: 1; background: #111120; border: 1px solid #2a2a3a;
+      border-radius: 10px; padding: 12px 16px; font-size: 15px;
+      color: #e8e0d0; font-family: inherit; outline: none;
+      transition: border-color 0.2s;
+    }
+    #new-target:focus { border-color: #5050d0; }
+    #new-target.shake { animation: shake 0.4s ease; }
+    #add-btn {
+      background: #3030c0; border: none; border-radius: 10px;
+      padding: 12px 20px; color: #d0d0ff; font-size: 22px;
+      cursor: pointer; font-family: inherit; transition: background 0.2s;
+    }
+    #add-btn:hover { background: #4040d0; }
+
+    .interval-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #6060a0; }
+    .interval-row.hidden { display: none; }
+    #interval-select {
+      background: #111120; border: 1px solid #2a2a3a; border-radius: 6px;
+      padding: 4px 8px; color: #9090c0; font-family: inherit; font-size: 12px; cursor: pointer;
+    }
+
+    #targets-list { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+    .target-item {
+      background: #0f0f1c; border: 1px solid #1e1e30;
+      border-radius: 12px; padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+      transition: all 0.3s ease;
+      animation: fadeIn 0.3s ease both;
+    }
+    .target-item.done { background: #0e1e14; border-color: #205030; }
+    .check-btn {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid #3a3a5a; background: transparent;
+      cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: #0a0a0f; transition: all 0.2s;
+    }
+    .check-btn.done { border-color: #50c080; background: #50c080; }
+    .target-text { flex: 1; font-size: 15px; color: #d0c8e8; transition: all 0.3s; }
+    .target-text.done { color: #507060; text-decoration: line-through; }
+    .remind-btn {
+      background: transparent; border: 1px solid #2a2a3a;
+      border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 14px; transition: all 0.2s;
+    }
+    .remind-btn.active { background: #1a2a4a; border-color: #4060a0; }
+    .delete-btn {
+      background: transparent; border: none; color: #3a3a5a;
+      cursor: pointer; font-size: 18px; padding: 4px; line-height: 1; transition: color 0.2s;
+    }
+    .delete-btn:hover { color: #a04040; }
+
+    #empty-state { text-align: center; padding: 60px 0; color: #3a3a5a; }
+    #empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    #empty-state p { font-size: 14px; }
+
+    #celebration {
+      margin-top: 28px; text-align: center; padding: 20px;
+      background: linear-gradient(135deg, #0e2a1e, #0a1e12);
+      border: 1px solid #205030; border-radius: 12px;
+      animation: fadeIn 0.5s ease; display: none;
+    }
+    #celebration .icon { font-size: 28px; margin-bottom: 6px; }
+    #celebration p { font-size: 15px; color: #70d0a0; font-style: italic; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="date-label" id="date-label"></div>
+    <h1>Today's Targets</h1>
+    <div class="quote" id="quote"></div>
+  </div>
+</header>
+
+<main>
+  <div id="notif-banner">
+    <div>
+      <div class="notif-title">Enable Reminders</div>
+      <div class="notif-sub">Allow notifications to get reminded of your targets</div>
+    </div>
+    <button id="allow-btn">Allow</button>
+  </div>
+
+  <div class="progress-section" id="progress-section" style="display:none">
+    <div class="progress-header">
+      <span>PROGRESS</span>
+      <span id="progress-count">0/0</span>
+    </div>
+    <div class="progress-bar-bg"><div id="progress-bar"></div></div>
+  </div>
+
+  <div class="input-row">
+    <input id="new-target" type="text" placeholder="Add a new target..." />
+    <button id="add-btn">+</button>
+  </div>
+  <div class="interval-row hidden" id="interval-row">
+    <span>Remind every</span>
+    <select id="interval-select">
+      <option value="5">5 min</option>
+      <option value="15">15 min</option>
+      <option value="30" selected>30 min</option>
+      <option value="60">1 hour</option>
+      <option value="120">2 hours</option>
+    </select>
+    <span>for active reminders</span>
+  </div>
+
+  <div id="targets-list"></div>
+  <div id="empty-state"><div class="icon">◎</div><p>No targets yet. Add one above.</p></div>
+  <div id="celebration"><div class="icon">🎉</div><p>All targets complete. Well done.</p></div>
+</main>
+
+<script>
+  const STORAGE_KEY = 'daily_targets_v1';
+  const quotes = [
+    "Small steps, big results.",
+    "Progress, not perfection.",
+    "Today's effort is tomorrow's reward.",
+    "You're closer than you think.",
+    "Stay the course.",
+  ];
+
+  let targets = [];
+  let activeIntervals = {};
+
+  // Date
+  const today = new Date();
+  document.getElementById('date-label').textContent = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('quote').textContent = '"' + quotes[Math.floor(Math.random() * quotes.length)] + '"';
+
+  // Load
+  function load() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (stored.date !== today.toDateString()) {
+        targets = (stored.targets || []).map(t => ({ ...t, done: false }));
+      } else {
+        targets = stored.targets || [];
+      }
+      const interval = stored.reminderInterval || 30;
+      document.getElementById('interval-select').value = interval;
+    } catch { targets = []; }
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      targets,
+      reminderInterval: Number(document.getElementById('interval-select').value),
+      date: today.toDateString(),
+    }));
+  }
+
+  // Notifications
+  function updateNotifUI() {
+    const banner = document.getElementById('notif-banner');
+    const intervalRow = document.getElementById('interval-row');
+    if (Notification.permission === 'granted') {
+      banner.classList.add('hidden');
+      intervalRow.classList.remove('hidden');
+    } else {
+      banner.classList.remove('hidden');
+      intervalRow.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('allow-btn').onclick = async () => {
+    await Notification.requestPermission();
+    updateNotifUI();
+    render();
+  };
+
+  // Render
+  function render() {
+    const list = document.getElementById('targets-list');
+    const empty = document.getElementById('empty-state');
+    const celebration = document.getElementById('celebration');
+    const progressSection = document.getElementById('progress-section');
+    const progressBar = document.getElementById('progress-bar');
+    const progressCount = document.getElementById('progress-count');
+
+    list.innerHTML = '';
+
+    if (targets.length === 0) {
+      empty.style.display = 'block';
+      progressSection.style.display = 'none';
+      celebration.style.display = 'none';
+      return;
+    }
+
+    empty.style.display = 'none';
+    progressSection.style.display = 'block';
+
+    const done = targets.filter(t => t.done).length;
+    const pct = (done / targets.length) * 100;
+    progressCount.textContent = done + '/' + targets.length;
+    progressCount.style.color = pct === 100 ? '#70d0a0' : '#9090c0';
+    progressBar.style.width = pct + '%';
+    progressBar.style.background = pct === 100
+      ? 'linear-gradient(90deg, #50d0a0, #70f0c0)'
+      : 'linear-gradient(90deg, #5050d0, #8080f0)';
+
+    celebration.style.display = pct === 100 ? 'block' : 'none';
+
+    targets.forEach((t, i) => {
+      const item = document.createElement('div');
+      item.className = 'target-item' + (t.done ? ' done' : '');
+      item.style.animationDelay = (i * 0.05) + 's';
+
+      const check = document.createElement('button');
+      check.className = 'check-btn' + (t.done ? ' done' : '');
+      check.textContent = t.done ? '✓' : '';
+      check.onclick = () => { t.done = !t.done; save(); render(); };
+
+      const text = document.createElement('span');
+      text.className = 'target-text' + (t.done ? ' done' : '');
+      text.textContent = t.text;
+
+      item.appendChild(check);
+      item.appendChild(text);
+
+      if (Notification.permission === 'granted' && !t.done) {
+        const remindBtn = document.createElement('button');
+        remindBtn.className = 'remind-btn' + (activeIntervals[t.id] ? ' active' : '');
+        remindBtn.textContent = activeIntervals[t.id] ? '🔔' : '🔕';
+        remindBtn.title = activeIntervals[t.id] ? 'Stop reminder' : 'Set reminder';
+        remindBtn.onclick = () => {
+          if (activeIntervals[t.id]) {
+            clearInterval(activeIntervals[t.id]);
+            delete activeIntervals[t.id];
+          } else {
+            const mins = Number(document.getElementById('interval-select').value);
+            new Notification('✅ Reminder Set!', { body: `Every ${mins} min: "${t.text}"` });
+            activeIntervals[t.id] = setInterval(() => {
+              new Notification('⏰ Daily Target Reminder', { body: `Don't forget: "${t.text}"` });
+            }, mins * 60 * 1000);
+          }
+          render();
+        };
+        item.appendChild(remindBtn);
+      }
+
+      const del = document.createElement('button');
+      del.className = 'delete-btn';
+      del.textContent = '×';
+      del.onclick = () => {
+        if (activeIntervals[t.id]) { clearInterval(activeIntervals[t.id]); delete activeIntervals[t.id]; }
+        targets = targets.filter(x => x.id !== t.id);
+        save(); render();
+      };
+      item.appendChild(del);
+      list.appendChild(item);
+    });
+  }
+
+  // Add
+  function addTarget() {
+    const input = document.getElementById('new-target');
+    const val = input.value.trim();
+    if (!val) {
+      input.classList.add('shake');
+      setTimeout(() => input.classList.remove('shake'), 500);
+      return;
+    }
+    targets.push({ id: Date.now().toString(), text: val, done: false });
+    input.value = '';
+    save(); render();
+  }
+
+  document.getElementById('add-btn').onclick = addTarget;
+  document.getElementById('new-target').addEventListener('keydown', e => { if (e.key === 'Enter') addTarget(); });
+  document.getElementById('interval-select').onchange = save;
+
+  load();
+  updateNotifUI();
+  render();
+</script>
+</body>
+</html>
